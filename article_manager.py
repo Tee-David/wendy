@@ -29,7 +29,7 @@ DATA_DIR = Path("data")
 ALLOCATION_CSV = DATA_DIR / "allocation.csv"
 KEYWORDS_CSV = DATA_DIR / "keywords.csv"
 
-MODEL = "claude-opus-4-7"
+MODEL = "claude-opus-4-8"
 
 SYSTEM_PROMPT = """You are a professional content writer producing guest posting articles for client brands.
 
@@ -262,6 +262,16 @@ def main():
     claude = anthropic.Anthropic(api_key=api_key)
     generated, skipped, failed = [], [], []
 
+    # Group allocation by client so article numbering is sequential
+    # across multiple writer rows for the same client.
+    from collections import defaultdict
+    client_counts = defaultdict(int)
+    for entry in allocation:
+        client_counts[entry['client']] += entry['count']
+
+    # Track the next article number to assign per client
+    client_next_num = {}
+
     for entry in allocation:
         client = entry['client']
         count = entry['count']
@@ -274,10 +284,24 @@ def main():
 
         print(f"\n{'=' * 60}")
         print(f"Client  : {client}")
-        print(f"Articles: {count}")
+        print(f"Articles: {count} (this batch)  |  Total for month: {client_counts[client]}")
         print(f"Keywords: {[k['keyword'] for k in kws]}")
 
-        for num in range(1, count + 1):
+        # Initialize start number for this client if not yet set
+        if client not in client_next_num:
+            # Find the highest existing article number to continue from
+            folder = ARTICLES_DIR / safe_client_name(client) / str(args.year) / args.month
+            existing = 0
+            if folder.exists():
+                for f in folder.iterdir():
+                    m = re.search(r'Article (\d+)', f.name)
+                    if m:
+                        existing = max(existing, int(m.group(1)))
+            client_next_num[client] = existing + 1
+
+        for _ in range(count):
+            num = client_next_num[client]
+            client_next_num[client] += 1
             path = article_path(client, args.year, args.month, num)
 
             if path.exists() and not args.force:
