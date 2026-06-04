@@ -29,7 +29,7 @@ DATA_DIR = Path("data")
 ALLOCATION_CSV = DATA_DIR / "allocation.csv"
 KEYWORDS_CSV = DATA_DIR / "keywords.csv"
 
-MODEL = "claude-opus-4-7"
+MODEL = "claude-opus-4-8"
 
 SYSTEM_PROMPT = """You are a professional content writer producing guest posting articles for client brands.
 
