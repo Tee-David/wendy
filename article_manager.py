@@ -29,7 +29,7 @@ DATA_DIR = Path("data")
 ALLOCATION_CSV = DATA_DIR / "allocation.csv"
 KEYWORDS_CSV = DATA_DIR / "keywords.csv"
 
-MODEL = "claude-opus-4-7"
+MODEL = "claude-opus-4-8"
 
 SYSTEM_PROMPT = """You are a professional content writer producing guest posting articles for client brands.
 
@@ -262,6 +262,9 @@ def main():
     claude = anthropic.Anthropic(api_key=api_key)
     generated, skipped, failed = [], [], []
 
+    # Track per-client article counters so multiple writer rows number sequentially
+    client_counters = {}
+
     for entry in allocation:
         client = entry['client']
         count = entry['count']
@@ -277,7 +280,9 @@ def main():
         print(f"Articles: {count}")
         print(f"Keywords: {[k['keyword'] for k in kws]}")
 
-        for num in range(1, count + 1):
+        for _ in range(count):
+            client_counters[client] = client_counters.get(client, 0) + 1
+            num = client_counters[client]
             path = article_path(client, args.year, args.month, num)
 
             if path.exists() and not args.force:
